@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost/backend/api/v1';
+const API_BASE_URL = 'http://localhost/tablero_de_estudio_en_tiempo_real/backend/api/v1';
 
 export async function apiRequest(endpoint, method = 'GET', bodyData = null) {
   const token = localStorage.getItem('eduboard_token');

@@ -1,51 +1,88 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { cardService } from '../services/cardService';
 
 const CanvasContext = createContext(null);
 
 export const CanvasProvider = ({ children }) => {
-  const [cards, setCards] = useState([
-    {
-      id: 'c-1',
-      title: 'Fórmulas Principales: Gradiente y Jacobiano',
-      content: 'Definición de campo vectorial sobre R^n y operador nabla.',
-      latex: '\\nabla f(x, y) = \\left( \\frac{\\partial f}{\\partial x}, \\frac{\\partial f}{\\partial y} \\right)',
-      author: 'Dr. Roberto Silva',
-      tag: 'Cátedra Inmutable',
-      isLocked: true,
-      color: 'bg-indigo-50 border-indigo-200 text-indigo-950',
-      x: 60,
-      y: 80,
-      commentsCount: 3
-    },
-    {
-      id: 'c-2',
-      title: 'Duda sobre Derivadas Direccionales',
-      content: '¿En el paso 3 se aplica la regla de la cadena multivariada?',
-      author: 'Carlos Ruiz',
-      tag: 'Duda Activa',
-      isLocked: false,
-      color: 'bg-amber-50 border-amber-200 text-amber-950',
-      x: 420,
-      y: 120,
-      commentsCount: 2
-    }
-  ]);
-
+  const [cards, setCards] = useState([]);
+  const [loadingCards, setLoadingCards] = useState(false);
   const [activeCollaborators] = useState([
-    { id: 'usr_1', name: 'María Gómez', action: 'Escribiendo...', x: 580, y: 190 },
-    { id: 'usr_2', name: 'Carlos Ruiz', action: 'Arrastrando...', x: 380, y: 420 }
+    { id: 'usr_1', name: 'María Gómez', action: 'Escribiendo...', x: 580, y: 190 }
   ]);
 
-  const toggleCardLock = (cardId) => {
-    setCards(prev => prev.map(c => c.id === cardId ? { ...c, isLocked: !c.isLocked } : c));
+  // CARGAR TARJETAS DESDE PHP
+  const loadCards = useCallback(async (boardId) => {
+    setLoadingCards(true);
+    try {
+      const response = await cardService.getCards(boardId);
+      if (response.data) {
+        // Mapear los datos de MySQL al formato del Frontend
+        const formattedCards = response.data.map(c => ({
+          id: c.id_elemento,
+          title: c.titulo || 'Nota',
+          content: c.contenido_texto || '...',
+          latex: c.contenido_latex,
+          author: c.autor_nombre || 'Usuario',
+          isLocked: c.propiedades_json?.is_locked || false,
+          color: c.propiedades_json?.color || 'bg-amber-50 border-amber-200',
+          x: c.propiedades_json?.x || 100,
+          y: c.propiedades_json?.y || 100,
+        }));
+        setCards(formattedCards);
+      }
+    } catch (error) {
+      console.error('Error cargando tarjetas:', error);
+    } finally {
+      setLoadingCards(false);
+    }
+  }, []);
+
+  // CREAR TARJETA EN PHP Y ACTUALIZAR ESTADO
+  const addCard = async (boardId, cardData) => {
+    try {
+      const response = await cardService.createCard(boardId, cardData);
+      if (response.status === 'success' || response.status === 'simulated') {
+        const newCard = {
+          id: response.data?.id_elemento || `new-c-${Date.now()}`,
+          ...cardData,
+          isLocked: false
+        };
+        setCards(prev => [...prev, newCard]);
+      }
+    } catch (error) {
+      console.error('Error creando tarjeta:', error);
+    }
   };
 
-  const moveCard = (cardId, x, y) => {
+  // BLOQUEAR TARJETA (PIN DOCENTE)
+  const toggleCardLock = async (cardId) => {
+    const card = cards.find(c => c.id === cardId);
+    if (!card) return;
+    
+    // Actualización Optimista (UI primero)
+    setCards(prev => prev.map(c => c.id === cardId ? { ...c, isLocked: !c.isLocked } : c));
+    
+    try {
+      await cardService.lockCard(cardId, !card.isLocked);
+    } catch (error) {
+      // Revertir en caso de error
+      setCards(prev => prev.map(c => c.id === cardId ? { ...c, isLocked: card.isLocked } : c));
+      console.error('Error bloqueando tarjeta:', error);
+    }
+  };
+
+  // MOVER TARJETA (DRAG & DROP)
+  const moveCard = async (cardId, x, y) => {
     setCards(prev => prev.map(c => c.id === cardId ? { ...c, x, y } : c));
+    try {
+      await cardService.moveCard(cardId, x, y);
+    } catch (error) {
+      console.error('Error moviendo tarjeta:', error);
+    }
   };
 
   return (
-    <CanvasContext.Provider value={{ cards, setCards, activeCollaborators, toggleCardLock, moveCard }}>
+    <CanvasContext.Provider value={{ cards, setCards, loadingCards, loadCards, addCard, activeCollaborators, toggleCardLock, moveCard }}>
       {children}
     </CanvasContext.Provider>
   );

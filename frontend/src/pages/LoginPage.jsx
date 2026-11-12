@@ -4,8 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('carlos.docente@universidad.edu.co');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -19,20 +19,21 @@ export default function LoginPage() {
 
     try {
       const response = await authService.login(email, password);
-      if (response.status === 'success' || response.status === 'simulated') {
-        const userData = response.data?.user || {
-          id: 'usr_8819',
-          name: 'Dr. Roberto Silva',
-          email: email,
-          role: 'DOCENTE'
-        };
-        login(userData, response.data?.token || 'jwt_simulado');
+      
+      // Verificamos que la API haya devuelto estrictamente éxito y datos válidos
+      if (response.status === 'success' && response.data && response.data.token) {
+        const userData = response.data.user;
+        const token = response.data.token;
+        
+        // Invocamos el Contexto de Autenticación para guardar en LocalStorage
+        login(userData, token);
         navigate('/workspaces');
       } else {
-        setErrorMsg(response.message || 'Credenciales inválidas.');
+        setErrorMsg(response.message || 'Error desconocido del servidor.');
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Error al conectar con la API de autenticación PHP.');
+      // Captura de errores HTTP (ej: 401 Credenciales Inválidas, 500 Server Error)
+      setErrorMsg(err.message || 'No se pudo conectar con el servidor PHP.');
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="docente@universidad.edu.co"
+              placeholder="correo@universidad.edu.co"
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none"
             />
           </div>
@@ -86,7 +87,7 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full h-10 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-md text-sm flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? 'Cargando...' : 'Ingresar a la Plataforma'}
+            {loading ? 'Validando credenciales...' : 'Ingresar a la Plataforma'}
           </button>
         </form>
 
