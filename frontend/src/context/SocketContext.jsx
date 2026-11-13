@@ -3,7 +3,10 @@ import { useAuth } from './AuthContext';
 
 const SocketContext = createContext(null);
 
-const WS_URL = 'ws://localhost:8080';
+//const WS_URL = 'ws://localhost:8080';
+const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const wsHost = window.location.hostname || 'localhost';
+const WS_URL = import.meta.env.VITE_WS_URL || `${wsProtocol}//${wsHost}:8080`;
 
 export const SocketProvider = ({ children }) => {
   const { user, token } = useAuth();

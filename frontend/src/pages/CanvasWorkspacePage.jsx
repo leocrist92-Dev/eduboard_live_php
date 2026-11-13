@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useCanvas } from '../context/CanvasContext';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
@@ -62,6 +62,7 @@ const CARD_CATEGORIES = [
 
 export default function CanvasWorkspacePage() {
   const { boardId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { joinBoard, leaveBoard, emitEvent, subscribe } = useSocket();
   const {
@@ -127,7 +128,6 @@ export default function CanvasWorkspacePage() {
       });
     });
 
-    // Limpiar cursores inactivos cada 5 segundos
     const cleanupTimer = setInterval(() => {
       const now = Date.now();
       setRemoteCursors((prev) => {
@@ -247,6 +247,16 @@ export default function CanvasWorkspacePage() {
         <div className="flex items-center gap-2 pointer-events-auto">
           <button
             type="button"
+            onClick={() => navigate(`/workspace/${boardId}/members`)}
+            className="bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 px-3.5 py-2 rounded-xl shadow-sm font-bold flex items-center gap-1.5 text-xs transition-colors"
+            title="Vincular estudiantes y profesores al tablero"
+          >
+            <span className="material-symbols-outlined text-[18px] text-indigo-600">group_add</span>
+            <span>Participantes</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setSelectedCard(null);
               setIsBoardChatOpen((prev) => !prev);
@@ -293,7 +303,6 @@ export default function CanvasWorkspacePage() {
           </h3>
 
           <form onSubmit={handleCreateCard} className="space-y-3">
-            {/* Selector de Categoría Semántica y Color */}
             <div>
               <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">
                 Tipo de Tarjeta (Color automático)
@@ -368,7 +377,7 @@ export default function CanvasWorkspacePage() {
         </div>
       )}
 
-      {/* Área Amplia 2D del Lienzo para Posicionar y Arrastrar Tarjetas Libremente */}
+      {/* Área Amplia 2D del Lienzo */}
       <div className="relative min-w-[1800px] min-h-[1200px]">
         {loadingCards && (
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-mono text-slate-400 text-sm bg-white/90 px-4 py-2 rounded-xl border border-slate-200">
@@ -391,7 +400,7 @@ export default function CanvasWorkspacePage() {
           />
         ))}
 
-        {/* Capa de Cursores en Tiempo Real de Compañeros */}
+        {/* Capa de Cursores en Tiempo Real */}
         <LiveCursorsOverlay collaborators={Object.values(remoteCursors)} />
       </div>
 

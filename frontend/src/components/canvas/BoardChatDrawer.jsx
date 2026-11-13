@@ -3,6 +3,26 @@ import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { cardService } from '../../services/cardService';
 
+function formatMessageDateTime(rawDate) {
+  const normalized =
+    typeof rawDate === 'string' && rawDate.includes(' ') && !rawDate.includes('T')
+      ? rawDate.replace(' ', 'T')
+      : rawDate;
+
+  const parsed = normalized ? new Date(normalized) : new Date();
+  if (Number.isNaN(parsed.getTime())) {
+    return String(rawDate || '');
+  }
+
+  return parsed.toLocaleString([], {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 export default function BoardChatDrawer({ boardId, onClose }) {
   const { user } = useAuth();
   const { subscribe, emitEvent } = useSocket();
@@ -142,12 +162,7 @@ export default function BoardChatDrawer({ boardId, onClose }) {
                     {msg.autor || 'Participante'}
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">
-                    {msg.fecha_envio
-                      ? new Date(msg.fecha_envio).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })
-                      : 'Ahora'}
+                    {formatMessageDateTime(msg.fecha_envio)}
                   </span>
                 </div>
                 <p className="text-slate-700 leading-relaxed whitespace-pre-line">

@@ -1,0 +1,17 @@
+Options -Indexes -MultiViews
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+
+<FilesMatch "(^\.|.(env|sql|log|bak|old|swp|sh|md)$)"> 
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule> 
+    <IfModule !mod_authz_core.c> 
+        Order allow,deny Deny from all 
+    </IfModule> 
+</FilesMatch>

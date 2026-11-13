@@ -1,4 +1,9 @@
-const API_BASE_URL = 'http://localhost/tablero_de_estudio_en_tiempo_real/backend/api/v1';
+//const API_BASE_URL = 'http://localhost/tablero_de_estudio_en_tiempo_real/backend/api/v1';
+const API_HOST = window.location.hostname || 'localhost';
+const API_PROJECT_PATH = '/tablero_de_estudio_en_tiempo_real/backend/api/v1';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${API_HOST}${encodeURI(API_PROJECT_PATH)}`;
 
 export async function apiRequest(endpoint, method = 'GET', bodyData = null) {
   const token = localStorage.getItem('eduboard_token');

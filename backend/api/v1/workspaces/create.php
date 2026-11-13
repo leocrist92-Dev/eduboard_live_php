@@ -30,6 +30,15 @@ try {
     $stmt = $db->prepare("INSERT INTO Tableros (id_tablero, titulo, id_propietario) VALUES (:id, :title, :owner)");
     $stmt->execute([':id' => $workspaceId, ':title' => $title, ':owner' => $actor['user_id']]);
 
+    // Registrar al creador como Propietario (id_rol = 1) en Participantes_Tablero
+    $stmtPart = $db->prepare(
+        "INSERT INTO Participantes_Tablero (id_usuario, id_tablero, id_rol) VALUES (:uid, :wid, 1)"
+    );
+    $stmtPart->execute([
+        ':uid' => $actor['user_id'],
+        ':wid' => $workspaceId
+    ]);
+
     logAuditEvent($actor['user_id'], 'WORKSPACE_CREATED', 'Tableros', ['workspace_id' => $workspaceId, 'title' => $title]);
 
     sendJsonResponse(201, "success", "Workspace creado exitosamente.", ["workspace_id" => $workspaceId]);
