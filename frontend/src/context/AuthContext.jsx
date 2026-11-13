@@ -9,11 +9,20 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const savedUser = localStorage.getItem('eduboard_user');
+    
+    // Filtro de seguridad: Si el token es simulado o inválido, destruir sesión
+    if (token === 'simulated_jwt_token_882910' || (token && token.split('.').length !== 3)) {
+      console.warn("Token fantasma detectado. Limpiando sesión.");
+      logout();
+      setLoading(false);
+      return;
+    }
+
     if (token && savedUser) {
       try {
         setUser(JSON.parse(savedUser));
       } catch (e) {
-        console.error('Error al restaurar sesión:', e);
+        logout();
       }
     }
     setLoading(false);

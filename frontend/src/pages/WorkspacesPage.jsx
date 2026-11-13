@@ -1,31 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { boardService } from '../services/boardService';
+import SessionHistoryDrawer from '../components/drawers/SessionHistoryDrawer';
 
 export default function WorkspacesPage() {
   const navigate = useNavigate();
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Estados para creación
   const [isCreating, setIsCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newCode, setNewCode] = useState('');
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const fetchWorkspaces = async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await boardService.getWorkspaces();
-      if (response.data) {
-        setWorkspaces(response.data);
-      } else {
-        // Fallback si no hay BD, cargar datos por defecto simulados
-        setWorkspaces([
-          { id: 'ws-mat-301', title: 'Cálculo Multivariado', code: 'MAT-301', members: 18, boards: 4, color: 'bg-indigo-600' }
-        ]);
-      }
-    } catch (error) {
-      console.error(error);
+      setWorkspaces(response.data || []);
+    } catch {
+      setError('No se pudieron cargar los espacios desde el servidor.');
     } finally {
       setLoading(false);
     }
@@ -38,74 +33,142 @@ export default function WorkspacesPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    
+
     try {
-      await boardService.createWorkspace(newTitle, newCode);
+      await boardService.createWorkspace(newTitle.trim(), 'GNRL');
       setIsCreating(false);
       setNewTitle('');
-      setNewCode('');
-      fetchWorkspaces(); // Recargar lista
-    } catch (error) {
-      console.error('Error al crear', error);
+      fetchWorkspaces();
+    } catch {
+      setError('Error al crear el espacio.');
+    }
+  };
+
+  const handleDelete = async (e, id) => {
+    e.stopPropagation();
+    try {
+      await boardService.archiveBoard(id);
+      setWorkspaces((prev) => prev.filter((ws) => ws.id_tablero !== id));
+    } catch {
+      setError('Error al eliminar el espacio.');
     }
   };
 
   return (
-    <div className="pt-20 px-8 max-w-7xl mx-auto">
+    <div className="pt-20 pb-24 px-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Espacios de Trabajo (Workspaces)</h1>
-          <p className="text-sm text-slate-500">Gestión de asignaturas y grupos colaborativos de estudio</p>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Espacios de Trabajo</h1>
+          <p className="text-sm text-slate-500">Tus tableros y grupos activos en MySQL</p>
         </div>
         {!isCreating && (
-          <button 
+          <button
+            type="button"
             onClick={() => setIsCreating(true)}
-            className="h-10 px-4 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition-colors flex items-center gap-2 text-sm"
+            className="h-10 px-4 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 text-sm flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
-            Crear Workspace
+            <span>Crear Workspace</span>
           </button>
         )}
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-rose-50 text-rose-700 text-sm font-bold rounded-lg border border-rose-200">
+          {error}
+        </div>
+      )}
+
       {isCreating && (
-        <form onSubmit={handleCreate} className="mb-8 p-4 bg-white rounded-xl border border-indigo-200 shadow-sm flex items-end gap-4">
+        <form
+          onSubmit={handleCreate}
+          className="mb-8 p-4 bg-white rounded-xl border border-indigo-200 shadow-sm flex items-end gap-4"
+        >
           <div className="flex-1">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre del Espacio</label>
-            <input type="text" autoFocus required value={newTitle} onChange={e => setNewTitle(e.target.value)} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="Ej: Física Cuántica" />
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Nombre del Espacio
+            </label>
+            <input
+              type="text"
+              autoFocus
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-600"
+              placeholder="Ej: Física Cuántica"
+            />
           </div>
-          <div className="w-32">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Código</label>
-            <input type="text" value={newCode} onChange={e => setNewCode(e.target.value)} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" placeholder="FIS-401" />
-          </div>
-          <button type="submit" className="h-10 px-6 bg-emerald-600 text-white font-bold rounded-lg shadow hover:bg-emerald-700">Guardar</button>
-          <button type="button" onClick={() => setIsCreating(false)} className="h-10 px-4 bg-slate-200 text-slate-700 font-bold rounded-lg hover:bg-slate-300">Cancelar</button>
+          <button type="submit" className="h-10 px-6 bg-emerald-600 text-white font-bold rounded-lg">
+            Guardar
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsCreating(false)}
+            className="h-10 px-4 bg-slate-200 text-slate-700 font-bold rounded-lg"
+          >
+            Cancelar
+          </button>
         </form>
       )}
 
       {loading ? (
-        <div className="flex justify-center p-12 text-slate-500 font-mono text-sm">Cargando espacios de trabajo...</div>
+        <div className="flex justify-center p-12 text-slate-500 font-mono text-sm">
+          Consultando Base de Datos...
+        </div>
+      ) : workspaces.length === 0 ? (
+        <div className="text-center p-12 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500 font-semibold">
+          No tienes ningún espacio de trabajo activo.
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {workspaces.map((ws) => (
             <div
-              key={ws.id || ws.id_tablero}
-              onClick={() => navigate(`/workspace/${ws.id || ws.id_tablero}/boards`)}
-              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+              key={ws.id_tablero}
+              onClick={() => navigate(`/board/${ws.id_tablero}/canvas`)}
+              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className={`px-3 py-1 rounded-full text-white font-mono text-xs font-bold ${ws.color || 'bg-indigo-600'}`}>
-                    {ws.code || 'CODE'}
+                  <span className="px-3 py-1 rounded-full bg-indigo-600 text-white font-mono text-xs font-bold">
+                    ID: {ws.id_tablero.substring(0, 8)}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono">ID: {ws.id || ws.id_tablero}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(e, ws.id_tablero)}
+                    className="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all flex items-center gap-1 text-xs font-semibold"
+                    title="Archivar"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-2">{ws.title || ws.titulo}</h3>
-                <p className="text-xs text-slate-500">Espacio sincrónico activo con soporte de roles y moderación.</p>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">{ws.titulo}</h3>
+                <p className="text-xs text-slate-500">Haz clic para abrir el tablero y ver tarjetas</p>
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {/* Barra Inferior Desplegable para Ver el Historial desde Workspaces */}
+      {!isHistoryOpen && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30">
+          <button
+            type="button"
+            onClick={() => setIsHistoryOpen(true)}
+            className="bg-slate-900 hover:bg-indigo-600 text-white px-5 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-bold transition-colors"
+          >
+            <span className="material-symbols-outlined text-[18px]">keyboard_arrow_up</span>
+            <span>Ver Historial de Actividad Reciente</span>
+          </button>
+        </div>
+      )}
+
+      {isHistoryOpen && (
+        <SessionHistoryDrawer
+          boardId=""
+          cardsCount={workspaces.length}
+          onClose={() => setIsHistoryOpen(false)}
+        />
       )}
     </div>
   );

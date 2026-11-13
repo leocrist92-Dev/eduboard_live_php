@@ -1,47 +1,111 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { cardService } from '../../services/cardService';
 
-export default function SessionHistoryDrawer({ onClose }) {
+export default function SessionHistoryDrawer({ boardId = '', cardsCount = 0, onClose }) {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadHistory = async () => {
+      setLoading(true);
+      try {
+        if (typeof cardService.getHistory === 'function') {
+          const res = await cardService.getHistory(boardId);
+          if (isMounted && res.status === 'success' && Array.isArray(res.data)) {
+            setEvents(res.data);
+          }
+        }
+      } catch (err) {
+        console.error('Error cargando historial:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    loadHistory();
+    return () => {
+      isMounted = false;
+    };
+  }, [boardId]);
+
   return (
-    <aside className="absolute top-16 right-0 w-96 h-[calc(100vh-4rem)] bg-white border-l border-slate-200 shadow-2xl z-40 p-6 flex flex-col">
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-        <div>
-          <h3 className="font-bold text-slate-900 text-base">Historial de Actividad</h3>
-          <p className="text-xs text-slate-500">Sincronización cronológica y analítica docente</p>
+    <div className="fixed inset-x-0 bottom-0 z-50 bg-white border-t-2 border-indigo-600 shadow-[0_-15px_40px_rgba(15,23,42,0.18)] rounded-t-3xl max-h-[65vh] flex flex-col transition-all">
+      <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <span className="material-symbols-outlined text-[20px]">history_edu</span>
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">
+              Historial de Actividad y Analítica Docente
+            </h3>
+            <p className="text-xs text-slate-500">
+              Registro cronológico auditado en MySQL ({events.length} eventos recientes)
+            </p>
+          </div>
         </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-700">
-          <span className="material-symbols-outlined text-[20px]">close</span>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5"
+        >
+          <span className="material-symbols-outlined text-[18px]">keyboard_arrow_down</span>
+          <span>Bajar Panel</span>
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
-            CR
-          </div>
-          <div className="bg-slate-50 p-3 rounded-xl flex-1 border border-slate-100">
-            <p className="text-xs text-slate-900 font-semibold">Carlos Ruiz movió tarjeta</p>
-            <span className="text-[10px] text-slate-400 font-mono block mt-1">Hace 2 min • [X: 420, Y: 180]</span>
+      <div className="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto w-full">
+        <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+          <span className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
+            Métricas de Sesión Activa
+          </span>
+          <div className="grid grid-cols-2 gap-3 font-mono">
+            <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+              <span className="block font-extrabold text-xl text-indigo-600">{cardsCount}</span>
+              <span className="text-[11px] text-slate-500">Elementos Activos</span>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-slate-200/70">
+              <span className="block font-extrabold text-xl text-emerald-600">{events.length}</span>
+              <span className="text-[11px] text-slate-500">Eventos Auditados</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="pt-4 border-t border-slate-100 mt-4 bg-slate-50 p-4 rounded-xl">
-        <span className="text-xs font-bold text-slate-900 block mb-2">Evaluación Pedagógica</span>
-        <div className="grid grid-cols-3 gap-2 text-center font-mono">
-          <div className="bg-white p-2 rounded border">
-            <span className="block font-bold text-sm text-slate-900">8</span>
-            <span className="text-[10px] text-slate-500">Tarjetas</span>
-          </div>
-          <div className="bg-white p-2 rounded border">
-            <span className="block font-bold text-sm text-slate-900">3</span>
-            <span className="text-[10px] text-slate-500">Debates</span>
-          </div>
-          <div className="bg-white p-2 rounded border">
-            <span className="block font-bold text-sm text-slate-900">14</span>
-            <span className="text-[10px] text-slate-500">Acciones</span>
-          </div>
+        <div className="lg:col-span-2 space-y-2.5">
+          {loading ? (
+            <div className="text-center py-8 text-xs font-mono text-slate-400">
+              Consultando bitácora de actividad en MySQL...
+            </div>
+          ) : events.length === 0 ? (
+            <div className="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+              No hay eventos registrados todavía en esta sesión.
+            </div>
+          ) : (
+            events.map((ev) => (
+              <div
+                key={ev.id_log}
+                className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200/60 text-xs"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono font-bold text-[11px]">
+                    {ev.accion}
+                  </span>
+                  <span className="font-semibold text-slate-800">
+                    {ev.actor_nombre || 'Sistema'}
+                  </span>
+                  <span className="text-slate-500 hidden sm:inline">
+                    • {ev.entidad_afectada}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                  {ev.fecha_evento}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
-    </aside>
+    </div>
   );
 }

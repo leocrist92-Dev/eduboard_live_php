@@ -9,12 +9,48 @@ require_once '../../../helpers/response.php';
 require_once '../../../middleware/auth_middleware.php';
 
 $currentUser = authenticateUser();
-$boardId = $_GET['board_id'] ?? '';
+$boardId = trim($_GET['board_id'] ?? '');
 
 $db = (new Database())->getConnection();
-$stmt = $db->prepare("SELECT * FROM Auditoria_Historial WHERE entidad_afectada = 'Elementos_Lienzo' ORDER BY fecha_evento DESC LIMIT 50");
-$stmt->execute();
-$history = $stmt->fetchAll();
 
-sendJsonResponse(200, "success", "Historial cronológico de la sesión cargado.", $history);
+try {
+    if (!empty($boardId)) {
+        $stmt = $db->prepare("
+            SELECT 
+                a.id_log,
+                a.accion,
+                a.entidad_afectada,
+                a.detalle_json,
+                a.fecha_evento,
+                COALESCE(u.nombre_completo, 'Sistema') AS actor_nombre
+            FROM Auditoria_Historial a
+            LEFT JOIN Usuarios u ON a.id_usuario = u.id_usuario
+            WHERE a.detalle_json LIKE :board_filter
+               OR a.entidad_afectada IN ('Elementos_Lienzo', 'Mensajes_Chat', 'Tableros')
+            ORDER BY a.fecha_evento DESC
+            LIMIT 40
+        ");
+        $stmt->execute([':board_filter' => '%' . $boardId . '%']);
+    } else {
+        $stmt = $db->prepare("
+            SELECT 
+                a.id_log,
+                a.accion,
+                a.entidad_afectada,
+                a.detalle_json,
+                a.fecha_evento,
+                COALESCE(u.nombre_completo, 'Sistema') AS actor_nombre
+            FROM Auditoria_Historial a
+            LEFT JOIN Usuarios u ON a.id_usuario = u.id_usuario
+            ORDER BY a.fecha_evento DESC
+            LIMIT 40
+        ");
+        $stmt->execute();
+    }
+
+    $history = $stmt->fetchAll();
+    sendJsonResponse(200, "success", "Historial cronológico cargado.", $history);
+} catch (PDOException $e) {
+    sendJsonResponse(500, "error", "Error SQL al consultar historial: " . $e->getMessage());
+}
 ?>

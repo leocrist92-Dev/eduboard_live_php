@@ -12,28 +12,31 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  // Limpiar el error cuando el usuario intenta escribir de nuevo
+  const handleInputChange = (setter) => (e) => {
+    setter(e.target.value);
+    if (errorMsg) setErrorMsg('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    if (!email || !password) return;
+    
     setLoading(true);
+    setErrorMsg('');
 
     try {
       const response = await authService.login(email, password);
       
-      // Verificamos que la API haya devuelto estrictamente éxito y datos válidos
-      if (response.status === 'success' && response.data && response.data.token) {
-        const userData = response.data.user;
-        const token = response.data.token;
-        
-        // Invocamos el Contexto de Autenticación para guardar en LocalStorage
-        login(userData, token);
+      if (response.status === 'success' && response.data?.token) {
+        login(response.data.user, response.data.token);
         navigate('/workspaces');
       } else {
-        setErrorMsg(response.message || 'Error desconocido del servidor.');
+        setErrorMsg(response.message || 'Credenciales incorrectas.');
       }
     } catch (err) {
-      // Captura de errores HTTP (ej: 401 Credenciales Inválidas, 500 Server Error)
-      setErrorMsg(err.message || 'No se pudo conectar con el servidor PHP.');
+      // El error permanece en pantalla sin desaparecer
+      setErrorMsg(err.message || 'Error de conexión con el servidor MySQL/PHP.');
     } finally {
       setLoading(false);
     }
@@ -46,12 +49,11 @@ export default function LoginPage() {
           <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-3 shadow-lg shadow-indigo-600/30">
             <span className="material-symbols-outlined text-[28px]">draw</span>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Iniciar Sesión en EduBoard</h2>
-          <p className="text-xs text-slate-500 mt-1">Plataforma de estudio colaborativo en tiempo real</p>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Iniciar Sesión</h2>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2 transition-all">
             <span className="material-symbols-outlined text-[18px]">error</span>
             {errorMsg}
           </div>
@@ -64,7 +66,7 @@ export default function LoginPage() {
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={handleInputChange(setEmail)}
               placeholder="correo@universidad.edu.co"
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none"
             />
@@ -76,7 +78,7 @@ export default function LoginPage() {
               type="password"
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={handleInputChange(setPassword)}
               placeholder="••••••••"
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none"
             />
@@ -85,15 +87,19 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-10 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-md text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-10 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-md text-sm flex items-center justify-center disabled:opacity-50"
           >
-            {loading ? 'Validando credenciales...' : 'Ingresar a la Plataforma'}
+            {loading ? 'Validando...' : 'Ingresar'}
           </button>
         </form>
 
-        <div className="mt-6 flex justify-between text-xs font-semibold">
-          <Link to="/forgot-password" className="text-slate-500 hover:text-slate-900">¿Olvidaste tu contraseña?</Link>
-          <Link to="/register" className="text-indigo-600 hover:underline">Crear cuenta académica</Link>
+        <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col items-center gap-2 text-xs">
+          <Link to="/register" className="text-indigo-600 font-semibold hover:underline">
+            ¿No tienes cuenta? Regístrate aquí
+          </Link>
+          <Link to="/forgot-password" className="text-slate-500 hover:text-indigo-600 hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
         </div>
       </div>
     </div>

@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
+
+const AVATAR_BG = ['bg-purple-600', 'bg-emerald-600', 'bg-indigo-600', 'bg-amber-600'];
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { isConnected, latencyMs, onlineUsers } = useSocket();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -13,6 +17,8 @@ export default function Navbar() {
     { path: '/admin/roles', label: 'Roles RBAC', icon: 'admin_panel_settings' },
     { path: '/admin/audit-logs', label: 'Auditoría WORM', icon: 'verified_user' }
   ];
+
+  const activePeers = onlineUsers.length > 0 ? onlineUsers : user ? [user] : [];
 
   return (
     <header className="fixed top-0 w-full z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200 shadow-sm">
@@ -29,8 +35,14 @@ export default function Navbar() {
           </Link>
           <div className="h-4 w-px bg-slate-300 hidden sm:block"></div>
           <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs font-mono text-slate-600 font-medium">WS SYNCED (14ms)</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+              }`}
+            ></span>
+            <span className="text-xs font-mono text-slate-600 font-medium">
+              {isConnected ? `WS SYNCED (${latencyMs}ms)` : 'WS LOCAL'}
+            </span>
           </div>
         </div>
 
@@ -55,11 +67,29 @@ export default function Navbar() {
         {/* Usuario & Logout */}
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center bg-slate-100 pl-3 pr-2 py-1 rounded-full gap-2">
-            <span className="text-xs font-semibold text-slate-600">4 Online</span>
+            <span className="text-xs font-semibold text-slate-600">
+              {activePeers.length} Online
+            </span>
             <div className="flex items-center -space-x-2">
-              <div className="w-6 h-6 rounded-full bg-purple-600 text-white text-[10px] flex items-center justify-center font-bold border-2 border-white">RS</div>
-              <div className="w-6 h-6 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-bold border-2 border-white">MG</div>
-              <div className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold border-2 border-white">CR</div>
+              {activePeers.slice(0, 4).map((peer, idx) => {
+                const initials = (peer.name || 'U')
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .substring(0, 2)
+                  .toUpperCase();
+                return (
+                  <div
+                    key={peer.id || idx}
+                    title={peer.name}
+                    className={`w-6 h-6 rounded-full ${
+                      AVATAR_BG[idx % AVATAR_BG.length]
+                    } text-white text-[10px] flex items-center justify-center font-bold border-2 border-white`}
+                  >
+                    {initials}
+                  </div>
+                );
+              })}
             </div>
           </div>
           <button 
