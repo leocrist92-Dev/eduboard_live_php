@@ -247,6 +247,16 @@ export default function CanvasWorkspacePage() {
         <div className="flex items-center gap-2 pointer-events-auto">
           <button
             type="button"
+            onClick={() => navigate(`/reports?boardId=${encodeURIComponent(boardId)}`)}
+            className="bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 px-3.5 py-2 rounded-xl shadow-sm font-bold flex items-center gap-1.5 text-xs transition-colors"
+            title="Exportar reporte en Excel o CSV"
+          >
+            <span className="material-symbols-outlined text-[18px] text-emerald-600">table_view</span>
+            <span>Reportes</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => navigate(`/workspace/${boardId}/members`)}
             className="bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 px-3.5 py-2 rounded-xl shadow-sm font-bold flex items-center gap-1.5 text-xs transition-colors"
             title="Vincular estudiantes y profesores al tablero"

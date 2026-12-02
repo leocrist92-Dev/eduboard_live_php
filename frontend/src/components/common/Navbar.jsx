@@ -14,6 +14,7 @@ export default function Navbar() {
   const navLinks = [
     { path: '/workspaces', label: 'Workspaces', icon: 'space_dashboard' },
     { path: '/board/b-74e/canvas', label: 'Lienzo Vivo', icon: 'brush' },
+    { path: '/reports', label: 'Reportes', icon: 'table_view' },
     { path: '/admin/roles', label: 'Roles RBAC', icon: 'admin_panel_settings' },
     { path: '/admin/audit-logs', label: 'Auditoría WORM', icon: 'verified_user' }
   ];

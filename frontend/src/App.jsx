@@ -13,6 +13,7 @@ import WorkspacesPage from './pages/WorkspacesPage';
 import BoardsListPage from './pages/BoardsListPage';
 import CanvasWorkspacePage from './pages/CanvasWorkspacePage';
 import WorkspaceMembersPage from './pages/WorkspaceMembersPage';
+import ReportsPage from './pages/ReportsPage';
 import AdminRbacPage from './pages/AdminRbacPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -50,6 +51,10 @@ export default function App() {
 
               <Route path="/workspace/:workspaceId/members" element={
                 <ProtectedRoute><WorkspaceMembersPage /></ProtectedRoute>
+              } />
+
+              <Route path="/reports" element={
+                <ProtectedRoute><ReportsPage /></ProtectedRoute>
               } />
 
               {/* Rutas Administrativas y Seguridad (RBAC / Auditoría) */}
